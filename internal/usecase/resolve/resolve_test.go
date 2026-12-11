@@ -59,6 +59,32 @@ func TestInitialize_PrepareResolversError(t *testing.T) {
 	assert.Nil(t, err, "should not cause error when skipping public resolvers")
 }
 
+func TestInitialize_ResolverErrorWorkfiles(t *testing.T) {
+	tests := []struct {
+		name  string
+		debug bool
+	}{
+		{name: "remove temporary files"},
+		{name: "keep temporary files in debug mode", debug: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			service, stubs := newStubService(t)
+			service.Context.Options.Debug = test.debug
+			stubs.spyResolverLoader.err = errors.New("unable to read trusted resolvers")
+
+			err := service.Initialize()
+			require.ErrorIs(t, err, stubs.spyResolverLoader.err)
+			_, err = os.Stat(stubs.fakeWorkfileCreator.workfiles.TempDirectory)
+			if test.debug {
+				assert.NoError(t, err)
+			} else {
+				assert.ErrorIs(t, err, os.ErrNotExist)
+			}
+		})
+	}
+}
+
 func TestClose(t *testing.T) {
 	t.Run("without initialize", func(t *testing.T) {
 		service, stubs := newStubService(t)

@@ -91,6 +91,9 @@ func (s *Service) Initialize() error {
 
 	// Prepare resolvers
 	if err := s.prepareResolvers(); err != nil {
+		if !s.Context.Options.Debug {
+			s.Close(false)
+		}
 		return err
 	}
 
